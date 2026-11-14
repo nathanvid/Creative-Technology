@@ -1,6 +1,13 @@
 # Datasets téléchargés par torchvision (plusieurs centaines de Mo)
 data/
 
+# Séance 3 : le corpus et le jeu d'évaluation du RAG sont versionnés,
+# le reste (cache, index, réponses générées) est recalculé par les notebooks
+!seance-3/data/
+seance-3/data/*
+!seance-3/data/corpus/
+!seance-3/data/evaluation.jsonl
+
 # Sorties d'entraînement
 runs/
 figures/

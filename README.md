@@ -6,7 +6,7 @@ Revenez-y pour retrouver ce qui a été fait et pour continuer à vous entraîne
 
 ## Objectif du module
 
-Comprendre le deep learning en le reconstruisant à la main : de la dérivée d'une fonction à un réseau de neurones qui apprend, jusqu'au réseau convolutif qui reconnaît des images, puis au petit GPT qui écrit du texte.
+Comprendre le deep learning en le reconstruisant à la main : de la dérivée d'une fonction à un réseau de neurones qui apprend, jusqu'au réseau convolutif qui reconnaît des images, puis au petit GPT qui écrit du texte. Ensuite, adapter des modèles pré-entraînés plutôt que de tout réentraîner (transfer learning, LoRA), et leur donner accès à des documents avec un RAG.
 
 ## Contenu du dépôt
 
@@ -27,6 +27,17 @@ Comprendre le deep learning en le reconstruisant à la main : de la dérivée d'
 │   ├── 06_transformer.ipynb
 │   ├── 07_generation.ipynb
 │   ├── 08_bpe.ipynb
+│   └── data/
+├── seance-3/
+│   ├── 01_transfert_learning.ipynb
+│   ├── 02_lora.ipynb
+│   ├── 03_rag.ipynb
+│   ├── 04_ingestion.ipynb
+│   ├── 05_indexation.ipynb
+│   ├── 06_reranking.ipynb
+│   ├── 07_generation.ipynb
+│   ├── 08_securite.ipynb
+│   ├── rag_commun.py
 │   └── data/
 ├── pyproject.toml
 ├── uv.lock
@@ -59,7 +70,7 @@ Depuis la racine du dépôt :
 uv sync
 ```
 
-Cette commande crée le dossier `.venv/` et y installe, aux versions exactes de `uv.lock`, tout ce dont les notebooks ont besoin : PyTorch, torchvision, NumPy, Matplotlib, scikit-learn, TensorBoard, Graphviz, tiktoken et JupyterLab. Elle est à relancer si `pyproject.toml` ou `uv.lock` changent.
+Cette commande crée le dossier `.venv/` et y installe, aux versions exactes de `uv.lock`, tout ce dont les notebooks ont besoin : PyTorch, torchvision, NumPy, Matplotlib, scikit-learn, TensorBoard, Graphviz, tiktoken et JupyterLab, plus, pour la séance 3, Transformers, Accelerate, Sentence Transformers, pypdf et FAISS. Elle est à relancer si `pyproject.toml` ou `uv.lock` changent.
 
 ### 3. Graphviz (pour `micrograd.ipynb`)
 
@@ -121,6 +132,24 @@ Deux journées de traitement du langage (NLP) : on construit un modèle de langu
 - **`seance-2/07_generation.ipynb`** — tirer dans la distribution du modèle : température, top-k et leurs effets sur le texte généré.
 - **`seance-2/08_bpe.ipynb`** — la tokenisation BPE : Unicode et UTF-8, l'algorithme des fusions, un tokenizer entraîné sur Shakespeare, puis le vrai tokenizer de GPT avec `tiktoken`.
 
+### Séance 3 — Adapter un modèle pré-entraîné, puis le RAG
+
+Personne n'entraîne de zéro. On part d'un modèle déjà entraîné et on l'adapte à son problème avec peu de données et peu de calcul (notebooks 01 et 02). Puis on lui donne accès à des documents qu'il n'a jamais vus, sans toucher à ses poids : le RAG, construit brique par brique sur un corpus que vous connaissez, les notebooks et les slides du cours (notebooks 03 à 08).
+
+- **`seance-3/01_transfert_learning.ipynb`** — CIFAR-10 avec seulement 100 images par classe : le CNN de la séance 1 entraîné de zéro contre un ResNet-18 pré-entraîné sur ImageNet. Backbone gelé et tête linéaire, combien d'images il faut, fine-tuning partiel puis complet, et le piège du learning rate trop fort.
+- **`seance-3/02_lora.ipynb`** — adapter le GPT de la séance 2 au style de Sherlock Holmes : de zéro, fine-tuning complet, tête seule, et l'oubli de Shakespeare. Puis LoRA écrit à la main : la couche `LoRALinear`, son injection dans le GPT, le rang, activer / désactiver l'adaptateur, la fusion dans les poids.
+- **`seance-3/03_rag.ipynb`** — un RAG à la main, avec NumPy : le LLM seul, lire le corpus, découper en chunks, les embeddings, chercher par similarité cosinus, générer avec les passages dans le prompt, puis construire un jeu d'évaluation pour mesurer au lieu de faire une démo.
+- **`seance-3/04_ingestion.ipynb`** — ce qui entre dans l'index décide de tout : taille des chunks et troncature, chevauchement, découpage selon la structure du document, métadonnées, et le choix du modèle d'embedding, mesurés au Recall@5.
+- **`seance-3/05_indexation.ipynb`** — l'intérieur d'une base vectorielle : à partir de quand un index approché devient utile, le compromis vitesse / justesse, et ce qui se complique pour filtrer et supprimer.
+- **`seance-3/06_reranking.ipynb`** — ce que le dense retrieval rate : BM25 écrit à la main, la fusion RRF, puis un cross-encoder qui relit les candidats. On mesure la promesse « un reranker améliore tout ».
+- **`seance-3/07_generation.ipynb`** — le LLM utilise-t-il ce qu'on lui donne ? Citer ses sources, combien de chunks fournir, refuser de répondre hors sujet, la fidélité au contexte et les limites de la métrique.
+- **`seance-3/08_securite.ipynb`** — le RAG en production : réécrire les questions de suivi, mettre à jour l'index sans tout recalculer, le piège du cache sémantique, le coût, l'injection de prompt par un document et les droits d'accès.
+- **`seance-3/rag_commun.py`** — les briques des notebooks RAG, rangées dans un module pour que chaque notebook réutilise celles des précédents sans les réécrire.
+
+Les notebooks s'enchaînent et se lancent dans l'ordre : `02_lora.ipynb` repart du GPT sauvegardé par `seance-2/06_transformer.ipynb` (`seance-2/checkpoints/gpt_char.pt`), et `05_indexation.ipynb` relit l'index produit à la fin de `04_ingestion.ipynb`. Le corpus du RAG (`seance-3/data/corpus/`) et ses questions d'évaluation (`seance-3/data/evaluation.jsonl`) sont fournis dans le dépôt.
+
+Les notebooks RAG téléchargent au premier lancement un modèle d'embedding (multilingual-e5-small), un reranker et le LLM SmolLM3-3B (~11 Go sur le disque, ~6 Go de mémoire) : fermez les applications gourmandes avant de lancer la génération.
+
 ## Ressources externes
 
 ### Micrograd et rétropropagation
@@ -158,6 +187,15 @@ Les notebooks de la séance 2 suivent la série _Neural Networks: Zero to Hero_ 
 - [_Let's build the GPT Tokenizer_](https://www.youtube.com/watch?v=zduSFxRajkE) — le BPE (`08_bpe.ipynb`) ; code de référence : [karpathy/minbpe](https://github.com/karpathy/minbpe).
 - [_The Unreasonable Effectiveness of Recurrent Neural Networks_](https://karpathy.github.io/2015/05/21/rnn-effectiveness/) — l'article de Karpathy sur les RNN (`04_rnn.ipynb`).
 - [Tiktokenizer](https://tiktokenizer.vercel.app) — pour voir comment les tokenizers de GPT découpent n'importe quel texte.
+
+### Transfer learning, LoRA et RAG (séance 3)
+
+- [PyTorch — Transfer Learning for Computer Vision](https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html) — le tutoriel officiel, proche de `01_transfert_learning.ipynb`.
+- Hu et al., 2021 — [_LoRA: Low-Rank Adaptation of Large Language Models_](https://arxiv.org/abs/2106.09685) — l'article d'origine de LoRA (`02_lora.ipynb`).
+- Lewis et al., 2020 — [_Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks_](https://arxiv.org/abs/2005.11401) — l'article qui a nommé le RAG.
+- [Sentence Transformers](https://sbert.net) — la bibliothèque des embeddings et du reranker utilisés dans les notebooks RAG.
+- [Documentation LangChain](https://python.langchain.com/docs/introduction/) — le framework le plus répandu pour assembler un RAG : chargement de documents, découpage, retrievers, chaînes. Voir en particulier le tutoriel [_Build a RAG App_](https://python.langchain.com/docs/tutorials/rag/).
+- [Documentation LlamaIndex](https://docs.llamaindex.ai/en/stable/) — un framework centré sur l'indexation et l'interrogation de documents. Point de départ : le [_Starter Tutorial_](https://docs.llamaindex.ai/en/stable/getting_started/starter_example/).
 
 ### uv
 
