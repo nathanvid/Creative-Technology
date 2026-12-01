@@ -39,6 +39,7 @@ Comprendre le deep learning en le reconstruisant à la main : de la dérivée d'
 │   ├── 08_securite.ipynb
 │   ├── rag_commun.py
 │   └── data/
+├── recapitulatif-deep-learning.pdf
 ├── pyproject.toml
 ├── uv.lock
 └── .python-version
